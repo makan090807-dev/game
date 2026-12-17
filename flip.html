@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PhoneFlip — Мастерская</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0b0e16;color:#e8eaf0;min-height:100vh;padding-bottom:40px}
+header{position:sticky;top:0;z-index:50;background:rgba(13,16,24,.96);border-bottom:1px solid #ffffff14;padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:18px;font-weight:800;background:linear-gradient(90deg,#6ee7ff,#8b5cf6,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.day{font-size:13px;font-weight:700;background:#ffffff0d;border:1px solid #ffffff14;padding:6px 12px;border-radius:10px}
+.players{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.players::-webkit-scrollbar{display:none}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff14;font-size:12.5px;font-weight:700;white-space:nowrap;transition:.25s}
+.chip.act{background:linear-gradient(135deg,#6ee7ff33,#8b5cf633);border-color:#6ee7ff88;transform:scale(1.05)}
+.chip b{color:#6ee7ff}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.goal{height:6px;border-radius:99px;background:#ffffff12;overflow:hidden;margin:0 14px}
+.goal>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#22c55e,#6ee7ff);transition:width .4s}
+.goalTxt{font-size:11px;color:#8b94a8;margin:6px 14px 0}
+.tabs{display:flex;gap:8px;padding:12px 14px 0}
+.tab{flex:1;padding:10px;border-radius:12px;border:1px solid #ffffff16;background:#ffffff0d;color:#98a2b8;font:700 13px inherit;cursor:pointer}
+.tab.act{background:linear-gradient(135deg,#6ee7ff33,#8b5cf633);border-color:#6ee7ff88;color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
+.turn{font-size:13px;font-weight:700;color:#c7cede}
+.turn b{color:#6ee7ff}
+.endT{padding:10px 16px;border-radius:12px;border:none;font:900 13px inherit;color:#fff;background:linear-gradient(135deg,#f59e0b,#dc2626);cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;padding:0 14px}
+.card{background:linear-gradient(160deg,#ffffff12,#ffffff05);border:1px solid #ffffff1a;border-radius:16px;padding:10px;display:flex;flex-direction:column}
+.art{height:120px;display:flex;align-items:center;justify-content:center}
+.art svg{height:100%;width:auto}
+.br{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#7b86a0;font-weight:800}
+.md{font-size:12.5px;font-weight:800;line-height:1.25;margin:2px 0 6px;min-height:32px}
+.df{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;min-height:18px}
+.def{font-size:10px;font-weight:600;padding:3px 6px;border-radius:7px;background:#ef444422;color:#ff9d9d;border:1px solid #ef444440;display:flex;justify-content:space-between;gap:4px}
+.okd{font-size:10px;font-weight:700;padding:3px 6px;border-radius:7px;background:#22c55e22;color:#7ee2a8;border:1px solid #22c55e40}
+.sp{flex:1}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:8px;border-top:1px solid #ffffff14;font-size:15px;font-weight:900;color:#6ee7ff}
+.pr small{display:block;font-size:9px;color:#8b94a8;font-weight:600}
+.b{padding:7px 11px;border-radius:9px;border:none;font:800 12px inherit;cursor:pointer}
+.buy{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.buy:disabled{background:#ffffff1a;color:#66708a}
+.sell{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.wsB{background:linear-gradient(135deg,#6ee7ff,#8b5cf6);color:#0b0e16;width:100%;margin-bottom:6px;padding:9px}
+.prof{font-size:10.5px;font-weight:800;text-align:center;padding:4px;border-radius:8px;margin-bottom:6px}
+.prof.p{background:#22c55e22;color:#7ee2a8}
+.prof.m{background:#ef444422;color:#ff9d9d}
+.empty{grid-column:1/-1;text-align:center;padding:40px 10px;color:#66708a;font-size:13px;font-weight:600}
+.ov{position:fixed;inset:0;z-index:100;background:rgba(5,7,12,.93);display:none;align-items:center;justify-content:center;padding:10px;overflow-y:auto}
+.ov.show{display:flex}
+.box{background:linear-gradient(160deg,#1a1f2e,#0d1119);border:1px solid #ffffff1a;border-radius:20px;padding:20px;max-width:420px;width:100%}
+.box h2{font-size:17px;margin-bottom:4px}
+.sub{font-size:11.5px;color:#8b94a8;font-weight:600}
+.rules{font-size:12px;line-height:1.6;color:#b8c0d0;background:#6ee7ff10;border:1px solid #6ee7ff33;border-radius:10px;padding:10px 12px;margin:12px 0}
+.lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#7b86a0;font-weight:800;margin:10px 0 6px}
+.cnts{display:flex;gap:6px}
+.cnts button{flex:1;padding:11px;border-radius:10px;border:1px solid #ffffff1a;background:#ffffff0a;color:#98a2b8;font:900 17px inherit;cursor:pointer}
+.cnts button.act{background:linear-gradient(135deg,#6ee7ff33,#8b5cf633);border-color:#6ee7ff88;color:#fff}
+.nrow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nrow input{flex:1;padding:9px 11px;border-radius:9px;border:1px solid #ffffff1a;background:#ffffff0a;color:#fff;font:700 12.5px inherit;outline:none}
+.go{width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#6ee7ff);color:#0b0e16;font:900 14px inherit;cursor:pointer;margin-top:10px}
+.go.cont{background:linear-gradient(135deg,#6ee7ff,#8b5cf6)}
+.wsBox{background:linear-gradient(160deg,#161a25,#0e1118);border:1px solid #ffffff1a;border-radius:20px;max-width:900px;width:100%;max-height:94vh;overflow-y:auto}
+.wsH{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #ffffff14;position:sticky;top:0;background:#161a25f5;z-index:2}
+.x{width:34px;height:34px;border-radius:9px;border:none;background:#ffffff14;color:#fff;font-size:16px;cursor:pointer}
+.wsBody{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 16px 18px}
+@media(max-width:700px){.wsBody{grid-template-columns:1fr}}
+.stage{display:flex;justify-content:center;align-items:center;min-height:260px;background:radial-gradient(circle,#6ee7ff10,transparent 70%);border-radius:16px;padding:10px}
+.stage svg{height:300px;width:auto;max-width:100%;transition:transform .6s,opacity .6s}
+.stage svg.glow{filter:drop-shadow(0 0 12px #ff7a32ee) drop-shadow(0 0 28px #ff501eaa);animation:hp 1.3s infinite}
+@keyframes hp{0%,100%{filter:drop-shadow(0 0 12px #ff7a32ee) drop-shadow(0 0 28px #ff501eaa)}50%{filter:drop-shadow(0 0 20px #ff9a46ff) drop-shadow(0 0 42px #ff5a28dd)}}
+.stage svg.rem{transform:translateY(320px) rotate(4deg);opacity:0}
+.panel{display:flex;flex-direction:column;gap:8px}
+.pt{font-size:10px;text-transform:uppercase;letter-spacing:1.1px;color:#7b86a0;font-weight:800}
+.hbar{height:9px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.hbar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fef3c7,#fbbf24,#f97316,#ef4444)}
+.hlab{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#8b94a8}
+.hlab b{color:#fbbf24}
+.hlab b.ok{color:#22c55e}
+.act{width:100%;padding:12px;border-radius:12px;border:none;font:800 13px inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.heat{background:linear-gradient(135deg,#f97316,#dc2626);color:#fff}
+.heat:disabled{opacity:.6}
+.pry{background:linear-gradient(135deg,#6ee7ff,#8b5cf6);color:#0b0e16}
+.close{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.tools{display:flex;gap:5px;flex-wrap:wrap}
+.tool{font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:#ffffff0d;border:1px solid #ffffff1a;color:#8b94a8}
+.tool.on{background:#6ee7ff22;border-color:#6ee7ff66;color:#6ee7ff}
+.inner{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.part{border-radius:12px;padding:10px 8px;text-align:center;border:1.5px solid #22c55e66;background:#22c55e12;cursor:default}
+.part.brk{border-color:#ef4444aa;background:#ef444418;cursor:pointer;animation:bp 1.8s infinite}
+@keyframes bp{0%,100%{box-shadow:0 0 0 #ef444400}50%{box-shadow:0 0 10px #ef444488}}
+.pi{font-size:22px}
+.pn{font-size:11.5px;font-weight:800;margin-top:2px}
+.ps{font-size:10px;font-weight:700;color:#7ee2a8;margin-top:2px}
+.part.brk .ps{color:#ff9d9d}
+.hint{font-size:11px;color:#66708a;text-align:center}
+
+/* ===== ДЕТАЛИЗИРОВАННЫЙ РЕМОНТ ===== */
+.rdBox{background:linear-gradient(160deg,#171d2b,#0d1119);border:1px solid #6ee7ff66;border-radius:22px;padding:14px 14px 16px;max-width:480px;width:100%;max-height:94vh;overflow-y:auto;box-shadow:0 20px 60px #000c}
+.rdTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rdTitle{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900}
+.rdTitle .ico{font-size:22px}
+.rdPhoneM{font-size:10.5px;color:#8b94a8;font-weight:600}
+.rdWork{position:relative;background:radial-gradient(circle at 50% 40%,#6ee7ff14,#070a12 75%);border:1px solid #ffffff14;border-radius:16px;height:165px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;overflow:hidden;cursor:pointer}
+.rdWork svg{height:150px;width:auto;max-width:95%;overflow:visible}
+.rdWork::after{content:'НАЖМИ НА СХЕМУ';position:absolute;right:8px;bottom:6px;font-size:8.5px;font-weight:800;letter-spacing:.8px;color:#6ee7ff88;pointer-events:none}
+.rdAnim{animation:popStep .35s cubic-bezier(.22,1,.36,1)}
+@keyframes popStep{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+@keyframes spinOut{0%{transform:rotate(0) scale(1);opacity:1}100%{transform:rotate(180deg) scale(.3);opacity:0}}
+.scr-gone{animation:spinOut .35s forwards;transform-origin:center}
+@keyframes floatAway{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-28px) rotate(-5deg);opacity:0}}
+.part-old{animation:floatAway .45s forwards}
+@keyframes dropIn{0%{transform:translateY(-26px);opacity:0}70%{transform:translateY(2px);opacity:1}100%{transform:translateY(0);opacity:1}}
+.part-new{animation:dropIn .45s forwards}
+@keyframes solderSpark{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.35)}}
+.spark{animation:solderSpark .35s infinite;transform-origin:center}
+@keyframes heatWave{0%,100%{opacity:.35}50%{opacity:1}}
+.heat-w{animation:heatWave .6s infinite}
+
+.rdProgress{height:8px;border-radius:99px;background:#ffffff12;overflow:hidden;margin-bottom:10px}
+.rdProgress>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#6ee7ff);transition:width .35s}
+.rdTools{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.rdTool{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:#ffffff0a;border:1px solid #ffffff12;font-size:10.5px;font-weight:700;color:#7b86a0}
+.rdTool.on{background:#6ee7ff22;border-color:#6ee7ff77;color:#6ee7ff;box-shadow:0 0 10px #6ee7ff22}
+.rdInfoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.rdStat{background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:7px 6px;text-align:center}
+.rdStat .k{font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:#7b86a0;font-weight:800}
+.rdStat .v{font-size:12.5px;font-weight:900;margin-top:2px}
+.rdStat.dmg .v{color:#ff9d9d}
+.rdStat.cost .v{color:#fbbf24}
+.rdStat.gain .v{color:#7ee2a8}
+.rdSteps{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.rdStep{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:11px;background:#ffffff06;border:1px solid #ffffff0f;transition:.25s}
+.rdStep.done{background:#22c55e14;border-color:#22c55e44;color:#7ee2a8}
+.rdStep.cur{background:linear-gradient(135deg,#6ee7ff1c,#8b5cf61c);border-color:#6ee7ff77;box-shadow:0 0 14px #6ee7ff18}
+.rdStepNum{width:22px;height:22px;border-radius:7px;background:#ffffff12;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.rdStep.done .rdStepNum{background:#22c55e;color:#08110b}
+.rdStep.cur .rdStepNum{background:#6ee7ff;color:#061018}
+.rdStepBody{flex:1;min-width:0}
+.rdStepTitle{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:5px}
+.rdStepDesc{font-size:10.5px;color:#8b94a8;margin-top:2px;line-height:1.35;font-weight:600}
+.rdStep.cur .rdStepDesc{color:#b8c8e0}
+.rdStep.done .rdStepDesc{color:#7ee2a899}
+.rdStepTool{margin-left:auto;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#ffffff0d;color:#8b94a8;white-space:nowrap}
+.rdStep.cur .rdStepTool{background:#6ee7ff22;color:#6ee7ff}
+.rdActBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #ffffff12}
+.rdCostBox{font-size:12px;font-weight:800;color:#ff9d9d;line-height:1.25}
+.rdCostBox small{display:block;font-size:9.5px;color:#8b94a8;font-weight:600}
+.rdBtn{padding:12px 16px;border-radius:12px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font:900 13px inherit;cursor:pointer;box-shadow:0 6px 18px #22c55e44;display:flex;align-items:center;gap:6px}
+.rdBtn.fin{background:linear-gradient(135deg,#6ee7ff,#8b5cf6);color:#0b0e16;box-shadow:0 6px 18px #6ee7ff44}
+.rdFloat{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:99px;background:#0b0e16ee;border:1px solid #6ee7ff66;color:#6ee7ff;font-size:11px;font-weight:800;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.rdFloat.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+.winBox{text-align:center}
+.crown{font-size:54px}
+.wrow{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#ffffff0a;font-size:12.5px;font-weight:700;margin-bottom:5px}
+.wrow.f{background:linear-gradient(135deg,#6ee7ff26,#8b5cf626);border:1px solid #6ee7ff66}
+.wrow .wn{flex:1;text-align:left}
+.wrow b{color:#6ee7ff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120%);padding:11px 18px;border-radius:12px;font-size:13px;font-weight:800;background:#141824f2;border:1px solid #ffffff26;z-index:300;opacity:0;transition:.35s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast.g{border-color:#22c55e88;color:#7ee2a8}
+#toast.b{border-color:#ef444488;color:#ff9d9d}
+</style>
+</head>
+<body>
+<header><div class="logo">📱 PhoneFlip</div><div class="day">📅 День <b id="day">1</b></div></header>
+<div class="players" id="players"></div>
+<div class="goal"><i id="goalFill"></i></div>
+<div class="goalTxt" id="goalTxt"></div>
+<div class="tabs">
+  <button class="tab act" data-t="shop">🛒 Витрина</button>
+  <button class="tab" data-t="inv">📦 Склад (<span id="invCnt">0</span>)</button>
+</div>
+<div class="bar"><div class="turn" id="turn"></div><button class="endT" id="endT">Завершить ход →</button></div>
+<div class="grid" id="grid"></div>
+
+<div class="ov show" id="setup"><div class="box">
+  <div class="logo" style="text-align:center;font-size:26px">📱 PhoneFlip</div>
+  <div class="sub" style="text-align:center">Перепродажа телефонов · 1–4 игрока</div>
+  <div class="rules">🎯 Цель: первым накопить <b>1 500 $</b><br>
+    🛒 Покупай iPhone и Android на витрине<br>
+    🔥 Прогревай, снимай крышку, чини сам<br>
+    💰 Продавай дороже — получай прибыль<br>
+    💾 Прогресс сохраняется автоматически</div>
+  <div class="lbl">Количество игроков</div>
+  <div class="cnts" id="cnts">
+    <button data-n="1">1</button><button data-n="2" class="act">2</button>
+    <button data-n="3">3</button><button data-n="4">4</button>
+  </div>
+  <div class="lbl">Имена игроков</div>
+  <div id="names"></div>
+  <button class="go" id="startBtn">🚀 Начать игру</button>
+  <button class="go cont" id="contBtn" style="display:none">💾 Продолжить сохранение</button>
+</div></div>
+
+<div class="ov" id="ws"><div class="wsBox">
+  <div class="wsH">
+    <div><h2 id="wsT" style="font-size:16px">Мастерская</h2><div class="sub" id="wsS"></div></div>
+    <button class="x" id="wsX">✕</button>
+  </div>
+  <div class="wsBody"><div class="stage" id="stage"></div><div class="panel" id="panel"></div></div>
+</div></div>
+
+<div class="ov" id="rd"><div class="rdBox" id="rdBox"></div></div>
+
+<div class="ov" id="win"><div class="box winBox">
+  <div class="crown">👑</div><h2 id="winName"></h2>
+  <div class="sub" id="winSub" style="margin-bottom:12px"></div>
+  <div id="winStats"></div>
+  <button class="go" id="againBtn">🔄 Играть снова</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.random()*(b-a)+a;
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[ri(0,a.length-1)];
+const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const GOAL=1500,START=500,MAXR=10;
+const PCOL=['#6ee7ff','#f472b6','#22c55e','#f59e0b'];
+const PDEF=['Игрок 1','Игрок 2','Игрок 3','Игрок 4'];
+
+const MODELS=[
+ ['Apple','iPhone 15 Pro Max',1250],['Apple','iPhone 15',900],['Apple','iPhone 14 Pro',820],
+ ['Apple','iPhone 13',620],['Apple','iPhone 12',480],['Apple','iPhone SE 2022',330],
+ ['Samsung','Galaxy S24 Ultra',1150],['Samsung','Galaxy S23',720],['Samsung','Galaxy A54',290],
+ ['Xiaomi','Xiaomi 14 Pro',880],['Xiaomi','Redmi Note 13',210],['Xiaomi','POCO X6 Pro',340],
+ ['Google','Pixel 8 Pro',860],['Google','Pixel 7a',390],
+ ['OnePlus','OnePlus 12',760],['Realme','Realme GT 6',430]
+];
+const DEF=[
+ ['💥','Разбит экран','screen',.52,.34],['🩹','Трещина экрана','screen',.33,.20],
+ ['🔋','Износ батареи','battery',.14,.07],['📷','Не работает камера','camera',.20,.11],
+ ['🔙','Разбита крышка','back',.17,.09],['🔌','Не заряжается','port',.24,.13],
+ ['✨','Царапины','back',.09,.04],['🙂','Не работает Face ID','camera',.21,.12],
+ ['🔊','Хрипит динамик','speaker',.12,.06]
+];
+
+/* ===== ДЕТАЛИЗИРОВАННЫЕ ШАГИ ДЛЯ КАЖДОЙ ДЕТАЛИ ===== */
+const PARTS={
+ screen:{
+  n:'Экран',i:'📱',
+  steps:[
+   {t:'🪛',n:'Открутить винты планки',d:'Выкрути 4 винта Pentalobe 0.8 мм по углам защитной планки.'},
+   {t:'🔌',n:'Отсоединить шлейф дисплея',d:'Поддень коннектор пинцетом и отключи от материнской платы.'},
+   {t:'🔧',n:'Снять старый экран',d:'Прогрей край и отдели треснувший модуль лопаткой по периметру.'},
+   {t:'📱',n:'Установить новый экран',d:'Выровняй дисплей по рамке и защёлкни верхние клипсы.'},
+   {t:'🔌',n:'Подключить шлейф',d:'Прижми коннектор до щелчка, проверь подсветку и сенсор.'},
+   {t:'🪛',n:'Закрутить винты',d:'Верни защитную планку и затяни винты без перетяжки.'}
+  ]
+ },
+ battery:{
+  n:'Батарея',i:'🔋',
+  steps:[
+   {t:'🪛',n:'Открутить планку',d:'Ослабь винты металлической перемычки над аккумулятором.'},
+   {t:'🔌',n:'Отсоединить шлейф',d:'Отключи коннектор BMS от платы пинцетом.'},
+   {t:'🔧',n:'Извлечь старую батарею',d:'Нанеси спирт под тяги и вытяни аккумулятор лопаткой.'},
+   {t:'🔋',n:'Установить новую',d:'Сними защитную плёнку, вклей новую батарею по меткам.'},
+   {t:'🔌',n:'Подключить шлейф',d:'Защёлкни коннектор и проверь напряжение 3.87V.'},
+   {t:'🪛',n:'Закрутить винты',d:'Прикрути планку и проверь ёмкость в меню.'}
+  ]
+ },
+ camera:{
+  n:'Камера',i:'📷',
+  steps:[
+   {t:'🪛',n:'Открутить винты',d:'Сними 2 винта крепления модуля камеры.'},
+   {t:'🔌',n:'Отсоединить шлейф',d:'Аккуратно отключи коннектор камеры от платы.'},
+   {t:'📷',n:'Извлечь модуль',d:'Подними камеру пинцетом, не повреди OIS-стабилизатор.'},
+   {t:'📷',n:'Установить новый',d:'Посади новый модуль в посадочное гнездо без перекоса.'},
+   {t:'🔌',n:'Подключить шлейф',d:'Прижми коннектор до щелчка, проверь автофокус.'},
+   {t:'🪛',n:'Закрутить винты',d:'Зафиксируй модуль винтами, проверь Face ID.'}
+  ]
+ },
+ back:{
+  n:'Задняя крышка',i:'🎨',
+  steps:[
+   {t:'🔧',n:'Очистить старый клей',d:'Сними остатки клея B-7000 с рамы спиртом и лопаткой.'},
+   {t:'🎨',n:'Поставить крышку',d:'Нанеси тонкий слой герметика и установи новую крышку.'},
+   {t:'🔥',n:'Прогреть и прижать',d:'Прогрей края феном до 80°C и прижми струбцинами на 2 мин.'}
+  ]
+ },
+ port:{
+  n:'Разъём',i:'🔌',
+  steps:[
+   {t:'🪛',n:'Открутить винты',d:'Сними винты нижней планки и динамика.'},
+   {t:'🔌',n:'Отсоединить шлейф',d:'Отключи шлейф разъёма от материнской платы.'},
+   {t:'🔧',n:'Выпаять старый разъём',d:'Прогрей паяльником 350°C и демонтируй разъём с платы.'},
+   {t:'🔌',n:'Припаять новый',d:'Пропаяй контакты VBUS, GND и Data, убери остатки флюса.'},
+   {t:'🪛',n:'Закрутить',d:'Верни планку и проверь ток заряда 1.5A.'}
+  ]
+ },
+ speaker:{
+  n:'Динамик',i:'🔊',
+  steps:[
+   {t:'🪛',n:'Открутить винты',d:'Сними винты нижнего модуля динамика.'},
+   {t:'🔌',n:'Отсоединить шлейф',d:'Отключи контактную площадку динамика.'},
+   {t:'🔊',n:'Извлечь динамик',d:'Поддень модуль лопаткой и извлеки из корпуса.'},
+   {t:'🔊',n:'Установить новый',d:'Вставь новый динамик с новой сеткой от пыли.'},
+   {t:'🪛',n:'Закрутить',d:'Прикрути винты и проверь звук на максимальной громкости.'}
+  ]
+ }
+};
+
+const BCOL={
+ Apple:['#3a3a3c','#e6dccb','#6b5b95','#2f3d4f'],Samsung:['#1c1c1e','#b9a7d4','#8fc4a8','#3b4252'],
+ Xiaomi:['#1a1a1a','#d94f4f','#4f7fd9','#f0a04b'],Google:['#f2f2f2','#4a90d9','#2d2d2d','#5f6b7a'],
+ OnePlus:['#1a1a1a','#c0392b','#2c3e50'],Realme:['#1a1a1a','#f5c518','#4a9eff']
+};
+const GR=[['#667eea','#764ba2'],['#f093fb','#f5576c'],['#4facfe','#00f2fe'],['#43e97b','#38f9d7'],['#fa709a','#fee140'],['#30cfd0','#330867'],['#84fab0','#8fd3f4'],['#c471f5','#fa71cd']];
+
+const KEY='phoneflip_v3';
+function blank(){return {phase:'setup',players:[],ap:0,market:[],day:1,tab:'shop',ws:null,rd:null,win:null,uid:0};}
+let S=blank();
+let heatT=null,setupN=2;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function loadSave(){try{const t=localStorage.getItem(KEY);if(!t)return null;const o=JSON.parse(t);if(o&&o.players&&o.players.length)return o;}catch(e){}return null;}
+
+const cur=()=>S.players[S.ap];
+function toast(m,t){const el=$('toast');el.textContent=m;el.className='show '+(t||'');clearTimeout(el._t);el._t=setTimeout(()=>{el.className=(t||'');},2200);}
+
+/* ---------- ГЕНЕРАЦИЯ ---------- */
+function makePhone(){
+  const m=pick(MODELS);
+  const val=Math.round(m[2]*rnd(.85,1.15));
+  const col=pick(BCOL[m[0]]||BCOL.Apple);
+  const gr=pick(GR);
+  const n=Math.random()<.25?0:ri(1,3);
+  const used={},defs=[];
+  for(let k=0;k<n;k++){
+    const av=DEF.filter(d=>!used[d[2]]);
+    if(!av.length)break;
+    const d=pick(av);used[d[2]]=1;
+    defs.push({i:d[0],n:d[1],part:d[2],loss:Math.max(10,Math.round(val*d[3])),cost:Math.max(5,Math.round(val*d[4]))});
+  }
+  const trueV=val-defs.reduce((s,d)=>s+d.loss,0);
+  const price=Math.max(25,Math.round(trueV*rnd(.62,1)));
+  return {id:++S.uid,brand:m[0],model:m[1],value:val,defs,price,paid:0,rep:0,col,gr};
+}
+
+/* ---------- КАРТОЧКИ ТЕЛЕФОНА ---------- */
+function art(p,back){
+  const g='g'+p.id+(back?'b':'f');
+  const crack=!back&&p.defs.some(d=>d.part==='screen')
+    ?'<path d="M30 42 L52 82 L44 110 L68 130 M52 82 L74 66" stroke="#fff" stroke-width="1.2" fill="none" opacity=".75"/>':'';
+  let inner;
+  if(back){
+    inner='<rect x="8" y="8" width="84" height="174" rx="12" fill="'+p.col+'" stroke="#ffffff26"/>'
+     +'<rect x="14" y="14" width="38" height="38" rx="9" fill="#00000066"/>'
+     +'<circle cx="24" cy="24" r="7" fill="#0a0a0c"/><circle cx="24" cy="24" r="3.5" fill="#2a3a5a"/>'
+     +'<circle cx="42" cy="24" r="7" fill="#0a0a0c"/><circle cx="42" cy="24" r="3.5" fill="#2a3a5a"/>'
+     +'<circle cx="24" cy="42" r="7" fill="#0a0a0c"/><circle cx="24" cy="42" r="3.5" fill="#2a3a5a"/>'
+     +'<circle cx="42" cy="42" r="5" fill="#fde68a"/>'
+     +'<circle cx="50" cy="100" r="14" fill="#ffffff14"/><text x="50" y="105" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff59">'+p.brand[0]+'</text>';
+  } else {
+    inner='<rect x="8" y="8" width="84" height="174" rx="12" fill="url(#'+g+')"/>'
+     +(p.brand==='Apple'?'<rect x="35" y="10" width="30" height="9" rx="4.5" fill="#0a0a0c"/>':'<circle cx="50" cy="14" r="3" fill="#0a0a0c"/>')
+     +crack;
+  }
+  return '<svg viewBox="0 0 100 190"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1">'
+   +'<stop offset="0" stop-color="'+p.gr[0]+'"/><stop offset="1" stop-color="'+p.gr[1]+'"/></linearGradient></defs>'
+   +'<rect x="3" y="3" width="94" height="184" rx="16" fill="'+p.col+'" stroke="#ffffff40" stroke-width="1.5"/>'
+   +inner+'</svg>';
+}
+
+/* ---------- SETUP ---------- */
+function renderSetup(){
+  $('names').innerHTML='';
+  if(setupN>1){
+    for(let i=0;i<setupN;i++){
+      const d=document.createElement('div');d.className='nrow';
+      d.innerHTML='<span class="dot" style="background:'+PCOL[i]+';box-shadow:0 0 8px '+PCOL[i]+'"></span>'
+        +'<input id="nm'+i+'" maxlength="12" value="'+PDEF[i]+'">';
+      $('names').appendChild(d);
+    }
+  } else {
+    $('names').innerHTML='<div class="sub" style="text-align:center;padding:6px">Одиночная игра — играй в своё удовольствие</div>';
+  }
+}
+
+function startGame(){
+  S=blank();S.phase='playing';
+  for(let i=0;i<setupN;i++){
+    const inp=$('nm'+i);
+    const nm=((inp&&inp.value.trim())||PDEF[i]).slice(0,12);
+    S.players.push({id:i,name:nm,money:START,inv:[],color:PCOL[i]});
+  }
+  S.ap=0;S.day=1;S.tab='shop';
+  S.market=Array.from({length:6},()=>makePhone());
+  $('setup').classList.remove('show');
+  render();save();
+  toast('🎮 Ходит '+cur().name,'g');
+}
+
+function continueGame(){
+  const o=loadSave();if(!o)return;
+  S=Object.assign(blank(),o);
+  if(S.ws)S.ws.heating=false;
+  $('setup').classList.remove('show');
+  if(S.phase==='finished'&&S.win){showWinUI(S.win.pid,S.win.reason);}
+  render();
+  if(S.ws){
+    $('ws').classList.add('show');
+    renderWs();
+    if(S.rd){renderRd();}
+  }
+  toast('💾 Игра загружена');
+}
+
+function again(){
+  try{localStorage.removeItem(KEY);}catch(e){}
+  if(heatT){clearInterval(heatT);heatT=null;}
+  $('win').classList.remove('show');$('ws').classList.remove('show');$('rd').classList.remove('show');
+  S=blank();setupN=2;
+  document.querySelectorAll('#cnts button').forEach(b=>b.classList.toggle('act',b.dataset.n==='2'));
+  $('setup').classList.add('show');$('contBtn').style.display='none';
+  renderSetup();
+}
+
+/* ---------- ИГРА ---------- */
+function buy(id){
+  if(S.phase!=='playing')return;
+  const i=S.market.findIndex(p=>p.id===id);if(i<0)return;
+  const p=S.market[i],pl=cur();
+  if(pl.money<p.price){toast('Недостаточно денег! 💸','b');return;}
+  pl.money-=p.price;p.paid=p.price;p.rep=0;
+  S.market.splice(i,1);pl.inv.push(p);
+  toast('🛒 Куплен '+p.model+' за '+fmt(p.price)+' $','g');
+  render();
+}
+
+function sell(id){
+  if(S.phase!=='playing')return;
+  const pl=cur();const i=pl.inv.findIndex(p=>p.id===id);if(i<0)return;
+  const p=pl.inv[i];
+  const price=p.value-p.defs.reduce((s,d)=>s+d.loss,0);
+  const profit=price-p.paid-p.rep;
+  pl.money+=price;pl.inv.splice(i,1);
+  toast((profit>=0?'✅':'⚠️')+' Продано за '+fmt(price)+' $ ('+(profit>=0?'+':'')+fmt(profit)+' $)',profit>=0?'g':'b');
+  render();
+  if(pl.money>=GOAL&&S.phase==='playing')setTimeout(()=>{if(S.phase==='playing')showWin(pl,'goal');},700);
+}
+
+function endTurn(){
+  if(S.phase!=='playing')return;
+  if(S.ws)closeWs();
+  if(S.ap===S.players.length-1){
+    if(S.day>=MAXR){const sorted=[...S.players].sort((a,b)=>b.money-a.money);showWin(sorted[0],'rounds');return;}
+    S.ap=0;S.day++;S.market=Array.from({length:6},()=>makePhone());
+    toast('🌅 День '+S.day+' — новые предложения','g');
+  }else{S.ap++;toast('🎯 Ходит '+cur().name,'g');}
+  S.tab='shop';render();
+}
+
+/* ---------- МАСТЕРСКАЯ ---------- */
+function openWs(id){
+  if(S.phase!=='playing')return;
+  if(heatT){clearInterval(heatT);heatT=null;}
+  S.ws={pid:id,back:false,heated:false,heat:0,heating:false};
+  S.rd=null;
+  $('ws').classList.add('show');
+  renderWs();
+}
+function closeWs(){
+  if(heatT){clearInterval(heatT);heatT=null;}
+  S.ws=null;S.rd=null;
+  $('ws').classList.remove('show');$('rd').classList.remove('show');
+  render();
+}
+
+function panelClosed(){
+  const ws=S.ws;
+  return '<div class="pt">🔥 Шаг 1 — Нагрев</div>'
+   +'<div class="hint" style="text-align:left">Задняя крышка приклеена. Прогрей её феном, чтобы размягчить клей.</div>'
+   +'<div class="tools"><span class="tool on">🔥 Фен</span><span class="tool">🔧 Лопатка</span><span class="tool">🪛 Отвёртка</span><span class="tool">🔌 Пинцет</span></div>'
+   +'<div class="hbar"><i id="heatFill" style="width:'+ws.heat+'%"></i></div>'
+   +'<div class="hlab"><span>Температура</span><b id="heatTemp" class="'+(ws.heat>=100?'ok':'')+'">'+Math.round(ws.heat*.9)+'°C</b></div>'
+   +'<button class="act heat" id="heatBtn" '+(ws.heating?'disabled':'')+' onclick="startHeat()">'
+   +(ws.heating?'🔥 Нагреваю...':(ws.heat>0?'🔥 Продолжить нагрев':'🔥 Начать нагрев'))+'</button>'
+   +'<div class="hint" id="heatHint">'+(ws.heating?'Держи фен — клей размягчается':'Нажми, чтобы прогреть крышку')+'</div>';
+}
+function panelHeated(){
+  return '<div class="pt">🔥 Крышка прогрета</div>'
+   +'<div class="hint" style="text-align:left">Клей размягчён. Сними заднюю крышку лопаткой.</div>'
+   +'<button class="act pry" onclick="startPry()">🔧 Снять заднюю крышку</button>'
+   +'<div class="hint">Аккуратно поддевай по краю, чтобы не повредить раму</div>';
+}
+function stageParts(phone){
+  const order=['screen','battery','camera','port','speaker','back'];
+  return '<div class="inner">'+order.map(id=>{
+    const bad=phone.defs.some(d=>d.part===id);
+    return '<div class="part '+(bad?'brk':'ok')+'" '+(bad?'onclick="startRepair(\''+id+'\')"':'')+'>'
+      +'<div class="pi">'+PARTS[id].i+'</div><div class="pn">'+PARTS[id].n+'</div>'
+      +'<div class="ps">'+(bad?'⚠ Неисправно':'✅ ОК')+'</div></div>';
+  }).join('')+'</div>';
+}
+function panelOpen(phone){
+  const br=phone.defs.length;
+  return '<div class="pt">🔧 Внутренние компоненты</div>'
+   +'<div class="tools"><span class="tool on">🪛 Отвёртка</span><span class="tool on">🔌 Пинцет</span><span class="tool on">🔧 Лопатка</span></div>'
+   +'<div class="hint" style="text-align:left">'+(br?'Нажми на красную деталь, чтобы починить её вручную.':'Все детали в порядке 🎉')+'</div>'
+   +'<button class="act close" onclick="closeCover()">✅ Собрать телефон (вернуть крышку)</button>';
+}
+
+function renderWs(){
+  const ws=S.ws;if(!ws)return;
+  const phone=cur().inv.find(p=>p.id===ws.pid);
+  if(!phone){closeWs();return;}
+  $('wsT').textContent=phone.model;
+  $('wsS').textContent=phone.brand+' · '+(phone.defs.length?'⚠ '+phone.defs.length+' неисправн.':'✅ Всё работает')+' · База: '+fmt(phone.value)+' $';
+  if(ws.back){
+    $('stage').innerHTML=stageParts(phone);
+    $('panel').innerHTML=panelOpen(phone);
+  }else{
+    $('stage').innerHTML=art(phone,true);
+    const svg=$('stage').querySelector('svg');
+    if(svg&&(ws.heated||ws.heating))svg.classList.add('glow');
+    $('panel').innerHTML=ws.heated?panelHeated():panelClosed();
+  }
+  save();
+}
+
+function startHeat(){
+  const ws=S.ws;if(!ws||ws.heating||ws.heated)return;
+  ws.heating=true;
+  const svg=document.querySelector('#stage svg');
+  if(svg)svg.classList.add('glow');
+  const btn=$('heatBtn');if(btn){btn.disabled=true;btn.textContent='🔥 Нагреваю...';}
+  const hint=$('heatHint');if(hint)hint.textContent='Держи фен — клей размягчается';
+  if(heatT)clearInterval(heatT);
+  heatT=setInterval(()=>{
+    if(!S.ws||S.ws!==ws){clearInterval(heatT);heatT=null;return;}
+    ws.heat=Math.min(100,ws.heat+2);
+    const f=$('heatFill');if(f)f.style.width=ws.heat+'%';
+    const t=$('heatTemp');if(t){t.textContent=Math.round(ws.heat*.9)+'°C';t.classList.toggle('ok',ws.heat>=100);}
+    if(ws.heat%20===0)save();
+    if(ws.heat>=100){
+      clearInterval(heatT);heatT=null;
+      ws.heating=false;ws.heated=true;
+      toast('🔥 Клей размягчён — снимай крышку!','g');
+      const p=$('panel');if(p)p.innerHTML=panelHeated();
+      const s2=document.querySelector('#stage svg');if(s2)s2.classList.add('glow');
+      save();
+    }
+  },60);
+}
+
+function startPry(){
+  const ws=S.ws;if(!ws||!ws.heated||ws.back)return;
+  const svg=document.querySelector('#stage svg');
+  if(svg)svg.classList.add('rem');
+  setTimeout(()=>{
+    if(!S.ws)return;
+    S.ws.back=true;
+    toast('🔓 Крышка снята — чини детали','g');
+    renderWs();save();
+  },650);
+}
+
+function closeCover(){
+  const ws=S.ws;if(!ws)return;
+  if(heatT){clearInterval(heatT);heatT=null;}
+  ws.back=false;ws.heated=false;ws.heat=0;ws.heating=false;
+  toast('🔒 Телефон собран','g');
+  renderWs();save();
+}
+
+/* ============================================================
+   ДЕТАЛИЗИРОВАННЫЙ РЕМОНТ ДЕТАЛИ
+============================================================ */
+function startRepair(partId){
+  const ws=S.ws;if(!ws||!ws.back)return;
+  const phone=cur().inv.find(p=>p.id===ws.pid);if(!phone)return;
+  const br=phone.defs.filter(d=>d.part===partId);
+  if(!br.length){toast('Эта деталь в порядке');return;}
+  const cost=br.reduce((s,d)=>s+d.cost,0);
+  if(cur().money<cost){toast('Не хватает денег на ремонт! 💸','b');return;}
+  S.rd={partId:partId,step:0,total:PARTS[partId].steps.length,cost:cost,pid:phone.id};
+  renderRd();save();
+}
+
+/* ---------- SVG-СХЕМА РЕМОНТА ПОД КАЖДУЮ ДЕТАЛЬ ---------- */
+function rdDiagram(partId,step,total,defs){
+  const s=step; // выполненные шаги
+  const doneAll=s>=total;
+  const screwsGone=s>=1 && s<total-1;
+  const cableOut=s>=2 && s<total-2;
+  const oldGone=s>=3;
+  const newIn=s>=4;
+
+  // Винты (4 шт)
+  const screws=(x1,y1,x2,y2)=>`
+    <g class="${s===0?'spark':screwsGone?'scr-gone':''}">
+      <circle cx="${x1}" cy="${y1}" r="4.5" fill="#9bb4d4" stroke="#fff" stroke-width="1"/>
+      <path d="M${x1-2} ${y1} h4 M${x1} ${y1-2} v4" stroke="#0b0e16" stroke-width="1"/>
+      <circle cx="${x2}" cy="${y1}" r="4.5" fill="#9bb4d4" stroke="#fff" stroke-width="1"/>
+      <path d="M${x2-2} ${y1} h4 M${x2} ${y1-2} v4" stroke="#0b0e16" stroke-width="1"/>
+      <circle cx="${x1}" cy="${y2}" r="4.5" fill="#9bb4d4" stroke="#fff" stroke-width="1"/>
+      <path d="M${x1-2} ${y2} h4 M${x1} ${y2-2} v4" stroke="#0b0e16" stroke-width="1"/>
+      <circle cx="${x2}" cy="${y2}" r="4.5" fill="#9bb4d4" stroke="#fff" stroke-width="1"/>
+      <path d="M${x2-2} ${y2} h4 M${x2} ${y2-2} v4" stroke="#0b0e16" stroke-width="1"/>
+    </g>`;
+
+  // Шлейф / коннектор
+  const flex=(x,y,w,h)=>`
+    <g class="${s===1?'spark':''}">
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"
+            fill="${cableOut?'#fbbf2444':'#fbbf24'}" stroke="#fff2" stroke-width="1"/>
+      <path d="M${x+w} ${y+h/2} Q${x+w+18} ${y+h/2} ${x+w+24} ${y+h/2+(cableOut?-18:0)}"
+            stroke="${cableOut?'#fbbf2466':'#fbbf24'}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      ${cableOut?'<text x="'+(x+w+28)+'" y="'+(y-4)+'" font-size="8" fill="#ff9d9d" font-weight="700">шлейф отключён</text>':''}
+    </g>`;
+
+  // Базовые детали
+  let base='';
+
+  if(partId==='screen'){
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      <!-- плата-фон -->
+      <rect x="150" y="26" width="70" height="34" rx="6" fill="#173623" stroke="#22c55e66"/>
+      <text x="185" y="47" text-anchor="middle" font-size="9" fill="#7ee2a8" font-weight="800">MAINBOARD</text>
+      <!-- шлейф -->
+      ${flex(118,90,28,9)}
+      <!-- старый экран -->
+      ${!oldGone?`<g class="${s===2?'part-old':''}">
+        <rect x="38" y="26" width="160" height="86" rx="8" fill="#2a1f3d" stroke="#ef444488" stroke-width="1.5"/>
+        <path d="M55 42 L88 78 L72 98 M88 78 L118 64 M88 78 L104 102" stroke="#ffffff99" stroke-width="1.3" fill="none"/>
+        <text x="118" y="66" text-anchor="middle" font-size="9" fill="#ff9d9d" font-weight="800">СТАРЫЙ ЭКРАН</text>
+      </g>`:''}
+      <!-- новый экран -->
+      ${newIn?`<g class="${s===3?'part-new':''}">
+        <rect x="38" y="26" width="160" height="86" rx="8" fill="#163a5f" stroke="#22c55e" stroke-width="2"/>
+        <rect x="44" y="32" width="148" height="74" rx="4" fill="#1e4d7a"/>
+        <text x="118" y="70" text-anchor="middle" font-size="10" fill="#7ee2a8" font-weight="900">НОВЫЙ ЭКРАН</text>
+        <text x="118" y="84" text-anchor="middle" font-size="8" fill="#ffffff88">Original OLED</text>
+      </g>`:''}
+      ${screws(36,22,174,116)}
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · Плата и шлейф дисплея
+      </text>
+    `;
+  }
+  else if(partId==='battery'){
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      ${!oldGone?`<g class="${s===2?'part-old':''}">
+        <rect x="42" y="34" width="176" height="76" rx="10" fill="#1a2a22" stroke="#ef444488" stroke-width="1.5"/>
+        <rect x="52" y="44" width="156" height="56" rx="6" fill="#203c30"/>
+        <text x="130" y="70" text-anchor="middle" font-size="11" fill="#ff9d9d" font-weight="800">🔋 СТАРАЯ БАТАРЕЯ</text>
+        <text x="130" y="86" text-anchor="middle" font-size="8.5" fill="#ffffff77">Здоровье 74% · Вздутие</text>
+        <!-- тяги -->
+        <path d="M105 110 v10 M130 110 v10 M155 110 v10" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+      </g>`:''}
+      ${newIn?`<g class="${s===3?'part-new':''}">
+        <rect x="42" y="34" width="176" height="76" rx="10" fill="#163a29" stroke="#22c55e" stroke-width="2"/>
+        <rect x="52" y="44" width="156" height="56" rx="6" fill="#1e553a"/>
+        <text x="130" y="70" text-anchor="middle" font-size="11" fill="#7ee2a8" font-weight="900">🔋 НОВАЯ БАТАРЕЯ</text>
+        <text x="130" y="86" text-anchor="middle" font-size="8.5" fill="#ffffff99">3.87V · 4422mAh · 100%</text>
+      </g>`:''}
+      ${flex(118,22,26,9)}
+      ${screws(38,26,184,122)}
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · BMS-контроллер и клеевые тяги
+      </text>
+    `;
+  }
+  else if(partId==='camera'){
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      <!-- посадочное место -->
+      <rect x="60" y="28" width="140" height="84" rx="10" fill="#11151f" stroke="#ffffff22" stroke-dasharray="4 3"/>
+      ${!oldGone?`<g class="${s===2?'part-old':''}">
+        <rect x="72" y="34" width="116" height="72" rx="10" fill="#1a1c26" stroke="#ef444488" stroke-width="1.5"/>
+        <circle cx="102" cy="62" r="15" fill="#06080d" stroke="#ffffff33"/>
+        <circle cx="102" cy="62" r="7" fill="#1d2b4a"/>
+        <circle cx="158" cy="62" r="15" fill="#06080d" stroke="#ffffff33"/>
+        <circle cx="158" cy="62" r="7" fill="#1d2b4a"/>
+        <circle cx="130" cy="86" r="9" fill="#fde68a"/>
+        <text x="130" y="102" text-anchor="middle" font-size="8.5" fill="#ff9d9d" font-weight="800">СТАРЫЙ МОДУЛЬ</text>
+      </g>`:''}
+      ${newIn?`<g class="${s===3?'part-new':''}">
+        <rect x="72" y="34" width="116" height="72" rx="10" fill="#122b22" stroke="#22c55e" stroke-width="2"/>
+        <circle cx="102" cy="62" r="15" fill="#06080d" stroke="#22c55e88"/>
+        <circle cx="102" cy="62" r="7" fill="#2b5c8a"/>
+        <circle cx="158" cy="62" r="15" fill="#06080d" stroke="#22c55e88"/>
+        <circle cx="158" cy="62" r="7" fill="#2b5c8a"/>
+        <circle cx="130" cy="86" r="9" fill="#7ee2a8"/>
+        <text x="130" y="102" text-anchor="middle" font-size="8.5" fill="#7ee2a8" font-weight="800">НОВЫЙ 48MP</text>
+      </g>`:''}
+      ${flex(118,116,24,9)}
+      ${screws(78,38,172,96)}
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · OIS-стабилизатор и шлейф камеры
+      </text>
+    `;
+  }
+  else if(partId==='port'){
+    const sparkle=(s>=2&&s<=3)?'<g class="spark"><circle cx="130" cy="78" r="18" fill="#fbbf2433"/><text x="130" y="82" text-anchor="middle" font-size="16">⚡</text></g>':'';
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      <!-- плата -->
+      <rect x="50" y="30" width="160" height="86" rx="8" fill="#173623" stroke="#22c55e55"/>
+      <!-- контактные площадки -->
+      <rect x="88" y="58" width="84" height="34" rx="6" fill="#0a0e16" stroke="#ffffff33"/>
+      <rect x="102" y="70" width="56" height="10" rx="5" fill="${oldGone?'#1e5a8a':'#ef4444'}"/>
+      <circle cx="94" cy="52" r="4" fill="#d4af37"/><circle cx="110" cy="52" r="4" fill="#d4af37"/>
+      <circle cx="150" cy="52" r="4" fill="#d4af37"/><circle cx="166" cy="52" r="4" fill="#d4af37"/>
+      ${sparkle}
+      ${flex(118,110,26,8)}
+      ${screws(64,36,192,108)}
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · Трафарет и контакты USB-разъёма
+      </text>
+    `;
+  }
+  else if(partId==='speaker'){
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      ${!oldGone?`<g class="${s===2?'part-old':''}">
+        <rect x="65" y="36" width="130" height="68" rx="10" fill="#1a1c24" stroke="#ef444488" stroke-width="1.5"/>
+        <circle cx="100" cy="70" r="18" fill="#080a10" stroke="#ffffff33"/>
+        <circle cx="100" cy="70" r="8" fill="#2b3a52"/>
+        <circle cx="152" cy="70" r="14" fill="#080a10" stroke="#ffffff33"/>
+        <text x="130" y="98" text-anchor="middle" font-size="8.5" fill="#ff9d9d" font-weight="800">СТАРЫЙ ДИНАМИК</text>
+      </g>`:''}
+      ${newIn?`<g class="${s===3?'part-new':''}">
+        <rect x="65" y="36" width="130" height="68" rx="10" fill="#122b22" stroke="#22c55e" stroke-width="2"/>
+        <circle cx="100" cy="70" r="18" fill="#080a10" stroke="#22c55e88"/>
+        <circle cx="100" cy="70" r="8" fill="#2b8a5a"/>
+        <circle cx="152" cy="70" r="14" fill="#080a10" stroke="#22c55e88"/>
+        <text x="130" y="98" text-anchor="middle" font-size="8.5" fill="#7ee2a8" font-weight="800">НОВЫЙ ДИНАМИК</text>
+      </g>`:''}
+      ${flex(118,112,24,8)}
+      ${screws(74,42,184,98)}
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · Мембрана и контактные площадки
+      </text>
+    `;
+  }
+  else { // back cover
+    const heat=(s===2)?'<g class="heat-w"><rect x="42" y="30" width="176" height="84" rx="10" fill="#f9731622" stroke="#f97316" stroke-width="2.5"/></g>':'';
+    base=`
+      <rect x="25" y="18" width="210" height="114" rx="12" fill="#0d1420" stroke="#ffffff22"/>
+      <rect x="55" y="26" width="150" height="90" rx="12" fill="#121620" stroke="#ffffff22"/>
+      ${heat}
+      <rect x="${s>=1?66:62}" y="${s>=1?32:30}" width="128" height="78" rx="10"
+            fill="${s>=1?'#3a3d46':'#231d2b'}" stroke="${s>=1?'#22c55e':'#ef4444'}" stroke-width="1.8"
+            class="${s===1?'part-new':''}"/>
+      <rect x="76" y="40" width="34" height="34" rx="8" fill="#00000066"/>
+      <text x="130" y="84" text-anchor="middle" font-size="9" font-weight="800"
+            fill="${s>=1?'#7ee2a8':'#ff9d9d'}">${s>=1?'НОВАЯ КРЫШКА':'ТРЕСНУТАЯ КРЫШКА'}</text>
+      <text x="130" y="146" text-anchor="middle" font-size="8.5" fill="#7b86a0" font-weight="700">
+        Шаг ${Math.min(s+1,total)}/${total} · Клеевой слой и камера-блок
+      </text>
+    `;
+  }
+
+  return '<svg viewBox="0 0 260 156">'+base+'</svg>';
+}
+
+/* ---------- ОКНО РЕМОНТА ---------- */
+function renderRd(){
+  const rd=S.rd;
+  if(!rd){$('rd').classList.remove('show');return;}
+  const part=PARTS[rd.partId];
+  const steps=part.steps;
+  const total=steps.length;
+  const pr=Math.round(rd.step/total*100);
+  const fin=rd.step>=total;
+  const curS=steps[Math.min(rd.step,total-1)];
+
+  const ws=S.ws;
+  const phone=ws?cur().inv.find(p=>p.id===ws.pid):null;
+  const defList=phone?phone.defs.filter(d=>d.part===rd.partId):[];
+  const dmg=defList.reduce((s,d)=>s+d.loss,0);
+  const net=Math.max(0,dmg-rd.cost);
+
+  // Список инструментов
+  const allTools=[['🪛','Отвёртка'],['🔌','Пинцет'],['🔧','Лопатка'],['🔥','Фен'],['⚡','Паяльник']];
+  const curToolIcon=curS.t;
+  const toolsHTML=allTools.map(t=>{
+    const on=(t[0]===curToolIcon)||(rd.partId==='port'&&t[0]==='⚡'&&!fin)||(rd.partId==='back'&&t[0]==='🔥'&&!fin);
+    return '<span class="rdTool '+(fin?'':on?'on':'')+'">'+t[0]+' '+t[1]+'</span>';
+  }).join('');
+
+  $('rdBox').innerHTML=`
+    <div class="rdTop">
+      <div>
+        <div class="rdTitle"><span class="ico">${part.i}</span><span>${part.n}</span></div>
+        <div class="rdPhoneM">${phone?esc(phone.model)+' · '+phone.brand:'Ремонт компонента'}</div>
+      </div>
+      <button class="x" onclick="cancelRd()">✕</button>
+    </div>
+
+    <div class="rdWork" onclick="stepRd()" title="Нажми для выполнения шага">
+      <div class="rdFloat ${rd._fx?'on':''}" id="rdFloat">${rd._fx||''}</div>
+      <div class="${rd._anim?'rdAnim':''}" style="display:flex;justify-content:center;width:100%">
+        ${rdDiagram(rd.partId,rd.step,total,defList)}
+      </div>
+    </div>
+
+    <div class="rdProgress"><i style="width:${pr}%"></i></div>
+    <div class="rdTools">${toolsHTML}</div>
+
+    <div class="rdInfoGrid">
+      <div class="rdStat dmg"><div class="k">Дефект</div><div class="v">-${fmt(dmg)} $</div></div>
+      <div class="rdStat cost"><div class="k">Деталь</div><div class="v">${fmt(rd.cost)} $</div></div>
+      <div class="rdStat gain"><div class="k">Выгода</div><div class="v">+${fmt(net)} $</div></div>
+    </div>
+
+    <div class="rdSteps">
+      ${steps.map((st,i)=>{
+        const done=i<rd.step;
+        const isCur=i===rd.step;
+        return `<div class="rdStep ${done?'done':''} ${isCur?'cur':''}">
+          <div class="rdStepNum">${done?'✓':(i+1)}</div>
+          <div class="rdStepBody">
+            <div class="rdStepTitle"><span>${st.n}</span></div>
+            <div class="rdStepDesc">${st.d}</div>
+          </div>
+          <div class="rdStepTool">${st.t} ${isCur?'Сейчас':done?'Готово':''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="rdActBar">
+      <div class="rdCostBox">
+        ${fin?'Готово к сборке':'Осталось: '+fmt(total-rd.step)+' шаг(а)'}
+        <small>деталь ${fmt(rd.cost)} $ · вернёт +${fmt(dmg)} $</small>
+      </div>
+      <button class="rdBtn ${fin?'fin':''}" onclick="stepRd()">
+        ${fin?'✅ Завершить ремонт':curS.t+' '+curS.n}
+      </button>
+    </div>
+  `;
+  $('rd').classList.add('show');
+}
+
+function stepRd(){
+  const rd=S.rd;if(!rd)return;
+  if(rd._busy)return;
+  rd._busy=true;
+
+  rd.step++;
+  const part=PARTS[rd.partId];
+  rd._anim=true;
+  rd._fx='Шаг '+Math.min(rd.step,part.steps.length)+'/'+part.steps.length+' выполнен';
+
+  if(rd.step>=rd.total){
+    const ws=S.ws;
+    if(!ws){cancelRd();return;}
+    const phone=cur().inv.find(p=>p.id===ws.pid);
+    if(!phone){cancelRd();return;}
+    cur().money-=rd.cost;
+    phone.rep+=rd.cost;
+    phone.defs=phone.defs.filter(d=>d.part!==rd.partId);
+    toast('✅ '+part.n+' отремонтирован за '+fmt(rd.cost)+' $','g');
+    renderRd();
+    setTimeout(()=>{
+      rd._busy=false;rd._anim=false;
+      S.rd=null;$('rd').classList.remove('show');
+      updateTop();if(S.ws)renderWs();
+      save();
+    },450);
+  } else {
+    renderRd();save();
+    setTimeout(()=>{
+      if(S.rd){S.rd._anim=false;S.rd._busy=false;S.rd._fx='';renderRd();}
+    },380);
+  }
+}
+
+function cancelRd(){
+  S.rd=null;$('rd').classList.remove('show');save();
+}
+
+/* ---------- ПОБЕДИТЕЛЬ ---------- */
+function showWinUI(pid,reason){
+  const player=S.players.find(p=>p.id===pid)||S.players[0];
+  $('winName').textContent=player.name;
+  $('winSub').textContent=reason==='goal'?'🎯 Достиг цели первым!':'🏆 Больше всех денег за 10 раундов';
+  const sorted=[...S.players].sort((a,b)=>b.money-a.money);
+  $('winStats').innerHTML=sorted.map(p=>
+    '<div class="wrow '+(p.id===player.id?'f':'')+'"><span class="dot" style="background:'+p.color+'"></span>'
+    +'<span class="wn">'+esc(p.name)+'</span><b>'+fmt(p.money)+' $</b></div>').join('');
+  $('win').classList.add('show');
+}
+function showWin(player,reason){
+  S.phase='finished';S.win={pid:player.id,reason:reason};
+  if(heatT){clearInterval(heatT);heatT=null;}
+  S.ws=null;S.rd=null;
+  $('ws').classList.remove('show');$('rd').classList.remove('show');
+  showWinUI(player.id,reason);
+  save();
+}
+
+/* ---------- РЕНДЕР ---------- */
+function updateTop(){
+  if(S.phase==='setup'||!S.players.length)return;
+  $('day').textContent=S.day;
+  $('players').innerHTML=S.players.map((p,i)=>
+    '<div class="chip '+(i===S.ap?'act':'')+'"><span class="dot" style="background:'+p.color+'"></span>'
+    +esc(p.name)+' <b>'+fmt(p.money)+' $</b></div>').join('');
+  const pl=cur();
+  $('goalFill').style.width=Math.min(100,pl.money/GOAL*100)+'%';
+  $('goalTxt').textContent='🎯 '+pl.name+': '+fmt(pl.money)+' / '+fmt(GOAL)+' $ · Раунд '+S.day+' из '+MAXR+(pl.money>=GOAL?' — ЦЕЛЬ ДОСТИГНУТА!':'');
+  $('invCnt').textContent=pl.inv.length;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('act',t.dataset.t===S.tab));
+  $('turn').innerHTML='<span class="dot" style="display:inline-block;background:'+pl.color+';margin-right:6px"></span>Ходит: <b>'+esc(pl.name)+'</b>';
+}
+
+function cardHTML(p,owned){
+  const can=cur().money>=p.price;
+  const sell=p.value-p.defs.reduce((s,d)=>s+d.loss,0);
+  const prof=sell-p.paid-p.rep;
+  const defs=p.defs.length
+    ?p.defs.map(d=>'<div class="def">'+d.i+' '+d.n+'<span>-'+fmt(d.loss)+'$</span></div>').join('')
+    :'<div class="okd">✅ В отличном состоянии</div>';
+  const head='<div class="art">'+art(p,false)+'</div><div class="br">'+p.brand+'</div><div class="md">'+p.model+'</div><div class="df">'+defs+'</div><div class="sp"></div>';
+  if(!owned){
+    return '<div class="card">'+head+'<div class="pr"><div>'+fmt(p.price)+' $<small>цена продавца</small></div>'
+      +'<button class="b buy" '+(can?'':'disabled')+' onclick="buy('+p.id+')">Купить</button></div></div>';
+  }
+  return '<div class="card">'+head
+    +'<div class="prof '+(prof>=0?'p':'m')+'">'+(prof>=0?'📈 Прибыль: +':'📉 Убыток: ')+fmt(prof)+' $</div>'
+    +'<button class="b wsB" onclick="openWs('+p.id+')">🔧 В мастерскую</button>'
+    +'<div class="pr"><div>'+fmt(sell)+' $<small>цена продажи</small></div>'
+    +'<button class="b sell" onclick="sell('+p.id+')">Продать</button></div></div>';
+}
+
+function renderGrid(){
+  const g=$('grid'),pl=cur();
+  if(S.tab==='shop'){
+    if(!S.market.length){g.innerHTML='<div class="empty">📭 Витрина пуста — заверши ход</div>';return;}
+    g.innerHTML=S.market.map(p=>cardHTML(p,false)).join('');
+  }else{
+    if(!pl.inv.length){g.innerHTML='<div class="empty">📦 Купи телефон на витрине</div>';return;}
+    g.innerHTML=pl.inv.map(p=>cardHTML(p,true)).join('');
+  }
+}
+
+function render(){
+  if(S.phase==='setup')return;
+  updateTop();renderGrid();save();
+}
+
+/* ---------- СОБЫТИЯ ---------- */
+document.querySelectorAll('#cnts button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    setupN=+b.dataset.n;
+    document.querySelectorAll('#cnts button').forEach(x=>x.classList.toggle('act',x===b));
+    renderSetup();
+  });
+});
+$('startBtn').addEventListener('click',startGame);
+$('contBtn').addEventListener('click',continueGame);
+$('againBtn').addEventListener('click',again);
+$('endT').addEventListener('click',endTurn);
+$('wsX').addEventListener('click',closeWs);
+$('rd').addEventListener('click',e=>{if(e.target.id==='rd')cancelRd();});
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{S.tab=t.dataset.t;render();});
+});
+
+/* ---------- СТАРТ ---------- */
+renderSetup();
+if(loadSave())$('contBtn').style.display='block';
+render();
+</script>
+</body>
+</html>
